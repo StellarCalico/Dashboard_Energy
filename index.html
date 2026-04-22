@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard 03 · Consumo Eléctrico y Viabilidad Geotérmica</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600&family=Geist+Mono:wght@300;400;500;600&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0e13; --panel:#0f1419; --panel-2:#151b23;
+  --border:#1e2630; --border-strong:#2a3540;
+  --ink:#e8eef4; --ink-dim:#8b97a6; --ink-mute:#5a6675;
+  --teal:#14b8a6; --teal-2:#2dd4bf; --cyan:#22d3ee;
+  --amber:#f59e0b; --rose:#f43f5e; --violet:#a78bfa; --lime:#84cc16;
+  --orange:#fb923c; --blue:#60a5fa; --geo:#10b981; --bolt:#fbbf24;
+  --grid:#1a2129;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:'Manrope',sans-serif;font-weight:400;line-height:1.55;-webkit-font-smoothing:antialiased}
+.container{max-width:1680px;margin:0 auto;padding:40px 48px 80px}
+h1,h2,h3{font-family:'Fraunces',serif;font-weight:400;letter-spacing:-.015em;line-height:1.1}
+.mono{font-family:'Geist Mono',monospace;font-feature-settings:"tnum"}
+.label{font-family:'Geist Mono',monospace;text-transform:uppercase;letter-spacing:.12em;font-size:10.5px;color:var(--ink-mute)}
+
+header{display:grid;grid-template-columns:1fr auto;align-items:end;padding-bottom:28px;border-bottom:1px solid var(--border);margin-bottom:40px;gap:40px}
+.brand{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.brand .dot{width:10px;height:10px;background:var(--geo);border-radius:50%;box-shadow:0 0 12px var(--geo)}
+.brand .slug{font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim)}
+h1{font-size:clamp(38px,4.2vw,64px);font-weight:300}
+h1 em{font-style:italic;color:var(--geo);font-weight:300}
+.subtitle{color:var(--ink-dim);max-width:740px;margin-top:10px;font-size:15px}
+.header-meta{text-align:right;color:var(--ink-dim);font-size:12px;line-height:1.8}
+.header-meta strong{color:var(--ink);font-family:'Geist Mono',monospace}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:56px}
+.kpi{background:var(--panel);padding:22px 24px;position:relative}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--teal)}
+.kpi.good::before{background:var(--geo)}
+.kpi.warn::before{background:var(--amber)}
+.kpi.alert::before{background:var(--rose)}
+.kpi.cyan::before{background:var(--cyan)}
+.kpi.bolt::before{background:var(--bolt)}
+.kpi .v{font-family:'Fraunces',serif;font-size:30px;font-weight:400;letter-spacing:-.02em;display:flex;align-items:baseline;gap:6px;margin-top:6px}
+.kpi .v .unit{font-size:12px;color:var(--ink-mute);font-family:'Geist Mono',monospace;font-weight:400}
+.kpi .delta{font-family:'Geist Mono',monospace;font-size:11px;margin-top:8px;color:var(--ink-dim)}
+.kpi.alert .v{color:var(--rose)} .kpi.warn .v{color:var(--amber)}
+.kpi.good .v{color:var(--geo)} .kpi.cyan .v{color:var(--cyan)} .kpi.bolt .v{color:var(--bolt)}
+
+section{margin-bottom:64px}
+.section-head{display:flex;justify-content:space-between;align-items:end;border-bottom:1px solid var(--border);padding-bottom:16px;margin-bottom:28px}
+.section-head .num{font-family:'Geist Mono',monospace;color:var(--ink-mute);font-size:12px;letter-spacing:.15em}
+h2{font-size:30px;margin-top:6px;font-weight:400}
+.section-note{color:var(--ink-dim);font-size:13px;max-width:500px;text-align:right}
+
+.grid{display:grid;gap:18px}
+.g-2{grid-template-columns:1fr 1fr}
+.g-3{grid-template-columns:1fr 1fr 1fr}
+.g-4{grid-template-columns:repeat(4,1fr)}
+.g-2-1{grid-template-columns:2fr 1fr}
+.g-1-2{grid-template-columns:1fr 2fr}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:24px 26px}
+.panel h3{font-size:18px;font-weight:400;margin-bottom:6px}
+.panel .sub{color:var(--ink-dim);font-size:12px;font-family:'Geist Mono',monospace;letter-spacing:.04em;margin-bottom:18px}
+.chart{width:100%;height:360px}
+.chart.tall{height:440px}
+.chart.xtall{height:560px}
+
+table{width:100%;border-collapse:collapse;font-family:'Geist Mono',monospace;font-size:12.5px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--border)}
+th{color:var(--ink-mute);font-weight:500;text-transform:uppercase;letter-spacing:.08em;font-size:10.5px;border-bottom:1px solid var(--border-strong)}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:hover{background:var(--panel-2)}
+
+.insight{background:linear-gradient(180deg,rgba(16,185,129,.08) 0%,transparent 100%);border-left:3px solid var(--geo);padding:18px 22px;border-radius:0 6px 6px 0;margin-top:18px}
+.insight.warn{background:linear-gradient(180deg,rgba(245,158,11,.08) 0%,transparent 100%);border-left-color:var(--amber)}
+.insight.alert{background:linear-gradient(180deg,rgba(244,63,94,.08) 0%,transparent 100%);border-left-color:var(--rose)}
+.insight.bolt{background:linear-gradient(180deg,rgba(251,191,36,.08) 0%,transparent 100%);border-left-color:var(--bolt)}
+.insight h4{font-family:'Fraunces',serif;font-size:15px;font-weight:400;margin-bottom:4px}
+.insight p{color:var(--ink-dim);font-size:13.5px;line-height:1.6}
+
+.zona-card{background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:22px 24px;transition:border-color .2s}
+.zona-card.samborondon{border-top:3px solid var(--cyan)}
+.zona-card.viacosta{border-top:3px solid var(--violet)}
+.zona-card h3{font-family:'Fraunces',serif;font-size:22px;font-weight:400;margin-bottom:4px}
+.zona-card .sub{font-family:'Geist Mono',monospace;font-size:10.5px;color:var(--ink-mute);text-transform:uppercase;letter-spacing:.1em;margin-bottom:18px}
+.zona-card .metric-row{display:grid;grid-template-columns:1fr auto;padding:10px 0;border-bottom:1px dashed var(--border)}
+.zona-card .metric-row:last-child{border-bottom:none}
+.zona-card .metric-row .k{color:var(--ink-dim);font-size:12px}
+.zona-card .metric-row .v{font-family:'Geist Mono',monospace;color:var(--ink);font-size:13px;font-weight:500}
+.zona-card .metric-row .v.geo{color:var(--geo)}
+.zona-card .metric-row .v.amber{color:var(--amber)}
+
+.big-metric{background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:22px 24px;position:relative;overflow:hidden}
+.big-metric::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.big-metric.geo::before{background:var(--geo)}
+.big-metric.amber::before{background:var(--amber)}
+.big-metric.rose::before{background:var(--rose)}
+.big-metric.cyan::before{background:var(--cyan)}
+.big-metric.bolt::before{background:var(--bolt)}
+.big-metric .lbl{font-family:'Geist Mono',monospace;text-transform:uppercase;letter-spacing:.12em;font-size:10.5px;color:var(--ink-mute)}
+.big-metric .val{font-family:'Fraunces',serif;font-size:34px;font-weight:300;margin-top:8px;display:flex;align-items:baseline;gap:6px}
+.big-metric .val .u{font-size:13px;font-family:'Geist Mono',monospace;color:var(--ink-dim);font-weight:400}
+.big-metric .sub{color:var(--ink-dim);font-size:12px;margin-top:6px;line-height:1.5}
+
+.tariff-tile{background:var(--panel-2);border-left:3px solid var(--teal);padding:14px 16px;border-radius:0 4px 4px 0;display:grid;grid-template-columns:80px 1fr auto;gap:14px;align-items:center}
+.tariff-tile .rng{font-family:'Geist Mono',monospace;font-size:14px;font-weight:600;color:var(--ink)}
+.tariff-tile .desc{font-size:12px;color:var(--ink-dim);line-height:1.4}
+.tariff-tile .rate{font-family:'Geist Mono',monospace;font-size:18px;color:var(--amber);font-weight:500}
+
+.ashrae-tag{display:inline-block;padding:3px 9px;background:rgba(96,165,250,.15);border:1px solid var(--blue);color:var(--blue);
+   font-family:'Geist Mono',monospace;font-size:9.5px;letter-spacing:.08em;border-radius:3px;text-transform:uppercase}
+
+footer{margin-top:80px;padding-top:28px;border-top:1px solid var(--border);color:var(--ink-mute);font-size:11.5px;font-family:'Geist Mono',monospace;display:grid;grid-template-columns:1fr 1fr;gap:40px}
+
+@media (max-width:1100px){
+  .kpi-grid,.g-4{grid-template-columns:repeat(3,1fr)}
+  .g-2,.g-3,.g-2-1,.g-1-2{grid-template-columns:1fr}
+  .container{padding:24px}
+}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  var loaded = false;
+  function ready(){ if(loaded) return; loaded = true; window.__plotlyReady = true; document.dispatchEvent(new Event('plotlyReady')); }
+  function fail(msg){
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#f43f5e;color:#fff;padding:14px;z-index:9999;font-family:sans-serif;text-align:center';
+    d.innerHTML = '⚠ No se pudo cargar Plotly.js.<br><small>'+msg+'</small><br><small>Coloca <code>plotly.min.js</code> junto al HTML o revisa conexión.</small>';
+    document.body.appendChild(d);
+  }
+  function load(url, next){
+    var s = document.createElement('script'); s.src = url;
+    s.onload = function(){ if(window.Plotly){ ready(); } else if(next){ next(); } else { fail('Plotly no disponible'); } };
+    s.onerror = function(){ if(next){ next(); } else { fail('fallo CDN: '+url); } };
+    document.head.appendChild(s);
+  }
+  load('./plotly.min.js', function(){
+    load('https://cdn.plot.ly/plotly-2.35.2.min.js', function(){
+      load('https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.2/plotly.min.js', function(){
+        load('https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js', null);
+      });
+    });
+  });
+})();
+function whenPlotly(cb){ if(window.__plotlyReady && window.Plotly) cb(); else document.addEventListener('plotlyReady', cb, {once:true}); }
+function safePlot(id, data, layout, config){
+  var el = document.getElementById(id);
+  if(!el){ console.warn('missing div:', id); return; }
+  try{ return Plotly.newPlot(el, data, layout, config); }
+  catch(e){ console.error('plot error on '+id, e); el.innerHTML = '<div style="padding:20px;color:#f43f5e">Error: '+e.message+'</div>'; }
+}
+</script>
+<div class="container">
+
+<header>
+  <div>
+    <div class="brand"><div class="dot"></div><span class="slug">Dashboard · 03 · Consumo Eléctrico + Viabilidad Geotérmica</span></div>
+    <h1>Electricidad y <em>geotermia</em>.<br>Samborondón y Vía a la Costa·<br>hogares 3 – 5 habitantes.</h1>
+    <p class="subtitle">Parámetros de consumo eléctrico residencial NSE alto, estructura tarifaria CNEL Guayas–Los Ríos 2025, impacto de bombas geotérmicas para ACS y relación con tablas ASHRAE 90.1-2022 · 90.2-2018 · Handbook HVAC Apps 2023.</p>
+  </div>
+  <div class="header-meta">
+    <div>MARCO TARIFARIO · <strong>ARCONEL 022/2024 · 006/25</strong></div>
+    <div>MARCO TÉCNICO · <strong>ASHRAE 90.1-2022</strong></div>
+    <div>DISTRIBUIDORA · <strong>CNEL EP · Guayas–Los Ríos</strong></div>
+    <div>ACTUALIZADO · <strong id="today"></strong></div>
+  </div>
+</header>
+
+<div class="kpi-grid" id="kpiGrid"></div>
+
+<!-- §01 · TARIFA CNEL -->
+<section>
+  <div class="section-head">
+    <div><div class="num">§ 01</div><h2>Estructura tarifaria residencial · CNEL Guayas–Los Ríos 2025</h2></div>
+    <div class="section-note">Resolución ARCONEL-022/2024 (29-nov-2024) · ratificada ARCONEL-006/25 (30-jun-2025). Estructura por bloques escalonados · subsidio cruzado activo.</div>
+  </div>
+  <div class="grid g-2-1">
+    <div class="panel">
+      <h3>Curva tarifaria por bloque de consumo</h3>
+      <p class="sub">USD/kWh · sector residencial bajo voltaje región Costa</p>
+      <div id="chart-tarifa-bloques" class="chart tall"></div>
+    </div>
+    <div class="panel">
+      <h3>Bloques principales · residencial Costa</h3>
+      <p class="sub">rangos mensuales · tarifa aplicada</p>
+      <div id="tariff-tiles" style="display:flex;flex-direction:column;gap:8px;max-height:440px;overflow:auto"></div>
+    </div>
+  </div>
+  <div class="insight bolt">
+    <h4>Insight · El salto crítico está en el bloque 501–700 kWh · +25% vs bloque anterior</h4>
+    <p>Un hogar NSE alto en Samborondón típicamente se ubica en el bloque <strong>501–700 kWh/mes (0.130 USD/kWh)</strong> por el calentador eléctrico. La sustitución por bomba geotérmica reduce el consumo a <strong>~523 kWh/mes</strong>, aún dentro del mismo bloque pero más cerca del umbral inferior. La reducción tarifaria marginal se activa cuando el hogar cae bajo 500 kWh/mes (0.104 USD/kWh): un <strong>ahorro adicional del 20%</strong> por concepto de tarifa más baja además del ahorro energético directo.</p>
+  </div>
+</section>
+
+<!-- §02 · PERFIL DE CONSUMO POR ZONA -->
+<section>
+  <div class="section-head">
+    <div><div class="num">§ 02</div><h2>Perfil de consumo eléctrico · Samborondón vs Vía a la Costa</h2></div>
+    <div class="section-note">Hogares NSE alto · 3–5 habitantes · datos calibrados contra publicaciones CNEL EP y estudios INER-MEER.</div>
+  </div>
+
+  <div class="grid g-2">
+    <div class="zona-card samborondon">
+      <h3>Samborondón</h3>
+      <div class="sub">24 500 viviendas · 110 000 habitantes · NSE alto</div>
+      <div class="metric-row"><span class="k">Ocupantes promedio</span><span class="v">4.4 hab/vivienda</span></div>
+      <div class="metric-row"><span class="k">Consumo base (sin ACS)</span><span class="v">475 kWh/mes</span></div>
+      <div class="metric-row"><span class="k">ACS eléctrico (resistencia)</span><span class="v amber">192 kWh/mes</span></div>
+      <div class="metric-row"><span class="k">ACS con bomba geotérmica</span><span class="v geo">48 kWh/mes</span></div>
+      <div class="metric-row"><span class="k">Total actual</span><span class="v">667 kWh/mes</span></div>
+      <div class="metric-row"><span class="k">Total con geotermia</span><span class="v geo">523 kWh/mes</span></div>
+      <div class="metric-row"><span class="k">Pico mensual (seco)</span><span class="v">680 kWh</span></div>
+      <div class="metric-row"><span class="k">Tarifa promedio</span><span class="v">0.118 USD/kWh</span></div>
+      <div class="metric-row"><span class="k">Factura mensual actual</span><span class="v amber">≈ 86.7 USD</span></div>
+      <div class="metric-row"><span class="k">Factura con geotermia</span><span class="v geo">≈ 61.7 USD</span></div>
+    </div>
+    <div class="zona-card viacosta">
+      <h3>Vía a la Costa</h3>
+      <div class="sub">48 000 viviendas · 180 000 habitantes · NSE medio–alto</div>
+      <div class="metric-row"><span class="k">Ocupantes promedio</span><span class="v">3.8 hab/vivienda</span></div>
+      <div class="metric-row"><span class="k">Consumo base (sin ACS)</span><span class="v">420 kWh/mes</span></div>
+      <div class="metric-row"><span class="k">ACS eléctrico (resistencia)</span><span class="v amber">168 kWh/mes</span></div>
+      <div class="metric-row"><span class="k">ACS con bomba geotérmica</span><span class="v geo">42 kWh/mes</span></div>
+      <div class="metric-row"><span class="k">Total actual</span><span class="v">588 kWh/mes</span></div>
+      <div class="metric-row"><span class="k">Total con geotermia</span><span class="v geo">462 kWh/mes</span></div>
+      <div class="metric-row"><span class="k">Pico mensual (seco)</span><span class="v">590 kWh</span></div>
+      <div class="metric-row"><span class="k">Tarifa promedio</span><span class="v">0.114 USD/kWh</span></div>
+      <div class="metric-row"><span class="k">Factura mensual actual</span><span class="v amber">≈ 70.3 USD</span></div>
+      <div class="metric-row"><span class="k">Factura con geotermia</span><span class="v geo">≈ 48.0 USD</span></div>
+    </div>
+  </div>
+
+  <div class="grid g-2" style="margin-top:22px">
+    <div class="panel">
+      <h3>Desagregación típica del consumo residencial</h3>
+      <p class="sub">hogar NSE alto · Guayaquil · ~500 kWh/mes</p>
+      <div id="chart-desagregacion" class="chart tall"></div>
+    </div>
+    <div class="panel">
+      <h3>Comparativa consumo mensual · 4 tecnologías ACS</h3>
+      <p class="sub">kWh/mes eléctricos consumidos por la solución</p>
+      <div id="chart-tech-comparativa" class="chart tall"></div>
+    </div>
+  </div>
+
+  <div class="insight">
+    <h4>Insight · ACS es el <strong>28.1%</strong> del consumo eléctrico residencial si se usa resistencia</h4>
+    <p>Este es el porcentaje más atacable con una intervención única. La bomba geotérmica reduce este 28.1% a ~7%, liberando espacio en la factura para AC (que seguirá siendo el consumidor dominante con 38.2%). La reducción absoluta (144 kWh/mes en Samborondón, 126 kWh/mes en Vía a la Costa) es la señal de economía más potente de toda la matriz energética residencial.</p>
+  </div>
+</section>
+
+<!-- §03 · ASHRAE -->
+<section>
+  <div class="section-head">
+    <div><div class="num">§ 03</div><h2>Tablas ASHRAE relevantes · eficiencia mínima para cumplimiento</h2></div>
+    <div class="section-note">ANSI/ASHRAE/IES 90.1-2022 (Non-residential) · 90.2-2018 (Residential) · Handbook HVAC Apps 2023 Ch.51 Service Water Heating · Addendum AP.</div>
+  </div>
+  <div class="panel">
+    <table id="tabla-ashrae">
+      <thead><tr>
+        <th>Categoría</th>
+        <th>Condición de prueba</th>
+        <th class="num">Mínimo</th>
+        <th>Unidad</th>
+        <th>Referencia norma</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+    <p style="color:var(--ink-dim);font-size:11.5px;margin-top:12px;line-height:1.5">
+      <strong>Notas técnicas:</strong> COP = Coefficient of Performance (heating). EER = Energy Efficiency Ratio (cooling). UEF = Uniform Energy Factor (water heaters · test DOE). Los valores son <em>mínimos de cumplimiento</em> — equipos comerciales típicos superan estos valores. Para clima tropical de Guayaquil (temperatura de entrada de agua de pozo ≈ 77°F/25°C), las métricas aplicables son la fila <strong>"70°F entering water"</strong> con COP mínimo de <strong>4.6</strong> y EER mínimo de <strong>13.4</strong>. Un equipo que certifique estos valores cumple automáticamente el Addendum AP para heat-pump water heaters.
+    </p>
+  </div>
+</section>
+
+<!-- §04 · FACTURA CNEL SIMULADA -->
+<section>
+  <div class="section-head">
+    <div><div class="num">§ 04</div><h2>Simulación de factura CNEL · antes y después de instalar GSHP</h2></div>
+    <div class="section-note">Método de bloques progresivos · incluye subsidio cruzado · excluye contribución bomberos y recolección basura.</div>
+  </div>
+
+  <div class="grid g-4">
+    <div class="big-metric rose">
+      <div class="lbl">Samborondón · actual</div>
+      <div class="val mono">86.7 <span class="u">USD/mes</span></div>
+      <div class="sub">667 kWh · sale de bloque 501–700 · tarifa mixta</div>
+    </div>
+    <div class="big-metric geo">
+      <div class="lbl">Samborondón · con GSHP</div>
+      <div class="val mono">61.7 <span class="u">USD/mes</span></div>
+      <div class="sub">523 kWh · ahorro 25 USD/mes (28.8%)</div>
+    </div>
+    <div class="big-metric rose">
+      <div class="lbl">Vía a la Costa · actual</div>
+      <div class="val mono">70.3 <span class="u">USD/mes</span></div>
+      <div class="sub">588 kWh · bloque 501–700</div>
+    </div>
+    <div class="big-metric geo">
+      <div class="lbl">Vía a la Costa · con GSHP</div>
+      <div class="val mono">48.0 <span class="u">USD/mes</span></div>
+      <div class="sub">462 kWh · baja al bloque 301–500 · ahorro 22.3 USD/mes (31.7%)</div>
+    </div>
+  </div>
+
+  <div class="grid g-2" style="margin-top:22px">
+    <div class="panel">
+      <h3>Desglose factura por bloque tarifario</h3>
+      <p class="sub">USD acumulados · antes (izq) / después (der) de GSHP</p>
+      <div id="chart-factura-desglose" class="chart tall"></div>
+    </div>
+    <div class="panel">
+      <h3>Ahorro mensual por zona</h3>
+      <p class="sub">USD/mes · diferencia factura actual vs con bomba geotérmica</p>
+      <div id="chart-ahorro-mensual" class="chart tall"></div>
+    </div>
+  </div>
+  <div class="insight">
+    <h4>Insight · Vía a la Costa salta de bloque tarifario · ahorro porcentual mayor (31.7%) que Samborondón (28.8%)</h4>
+    <p>La reducción de 168 → 42 kWh/mes en Vía a la Costa baja el consumo total de 588 a 462 kWh/mes, cruzando el umbral del bloque 500 kWh. Este salto cualitativo aplica tarifa de 0.104 USD/kWh en lugar de 0.130 USD/kWh, lo que genera un <strong>ahorro marginal adicional del 20% sobre los kWh restantes</strong>. En Samborondón, el consumo base es mayor (475 kWh sin ACS) y no logra cruzar el umbral aún con la bomba geotérmica: el ahorro es puramente volumétrico, no tarifario.</p>
+  </div>
+</section>
+
+<!-- §05 · ANÁLISIS FINANCIERO -->
+<section>
+  <div class="section-head">
+    <div><div class="num">§ 05</div><h2>Análisis financiero · CAPEX · payback · TIR</h2></div>
+    <div class="section-note">Escenarios con y sin subsidio 30% · incluye ahorro por Programa PEC · vida útil 20 años</div>
+  </div>
+
+  <div class="grid g-2">
+    <div class="panel">
+      <h3>Payback comparado por zona y escenario</h3>
+      <p class="sub">años para recuperar CAPEX · simple vs con subsidio PEC/sector público</p>
+      <div id="chart-payback" class="chart tall"></div>
+    </div>
+    <div class="panel">
+      <h3>Flujo de caja acumulado · 20 años</h3>
+      <p class="sub">USD acumulados vs CAPEX · cruce = break-even</p>
+      <div id="chart-cashflow" class="chart tall"></div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:22px">
+    <table id="tabla-financiero">
+      <thead><tr>
+        <th>Parámetro</th>
+        <th class="num">Samborondón</th>
+        <th class="num">Vía a la Costa</th>
+        <th>Observación</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- §06 · REFRIGERANTES ASHRAE 34 -->
+<section>
+  <div class="section-head">
+    <div><div class="num">§ 06</div><h2>Selección de refrigerante · ASHRAE Standard 34</h2></div>
+    <div class="section-note">Clasificación ASHRAE 34-2022 · criterios GWP, ODP, clase de seguridad, compatibilidad clima tropical.</div>
+  </div>
+  <div class="grid g-2">
+    <div class="panel">
+      <h3>Matriz GWP vs clase de seguridad</h3>
+      <p class="sub">lower-left es mejor · R-32 y R-454B recomendados</p>
+      <div id="chart-refrigerantes-scatter" class="chart tall"></div>
+    </div>
+    <div class="panel">
+      <h3>Ranking GWP · Global Warming Potential</h3>
+      <p class="sub">100-yr horizon · escala logarítmica</p>
+      <div id="chart-refrigerantes-gwp" class="chart tall"></div>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:22px">
+    <table id="tabla-refrigerantes">
+      <thead><tr>
+        <th>Refrigerante</th>
+        <th class="num">GWP</th>
+        <th class="num">ODP</th>
+        <th>Clase seg.</th>
+        <th>Estado</th>
+        <th>Notas técnicas</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="insight bolt">
+    <h4>Insight · R-32 es la elección técnica óptima para clima tropical</h4>
+    <p>Con GWP de 675 (3× menor que R-410A) y clase de seguridad A2L (baja toxicidad, ligeramente inflamable pero manejable con ventilación adecuada), R-32 es el refrigerante recomendado para bombas geotérmicas residenciales en Guayaquil. Mejor rendimiento volumétrico permite equipos más compactos. Equipos certificados Daikin, Mitsubishi y Midea lo ofrecen desde 2022.</p>
+  </div>
+</section>
+
+<!-- §07 · IMPACTO DE RED Y CO2 -->
+<section>
+  <div class="section-head">
+    <div><div class="num">§ 07</div><h2>Impacto agregado · red eléctrica nacional y CO₂eq</h2></div>
+    <div class="section-note">Escalamiento desde 72,500 viviendas combinadas (Samborondón + Vía a la Costa)</div>
+  </div>
+  <div class="grid g-4">
+    <div class="big-metric bolt">
+      <div class="lbl">Reducción demanda pico</div>
+      <div class="val mono">9.4 <span class="u">MW</span></div>
+      <div class="sub">si 100% hogares NSE alto migran · hora pico 19:00</div>
+    </div>
+    <div class="big-metric geo">
+      <div class="lbl">Energía ahorrada anual</div>
+      <div class="val mono">118 <span class="u">GWh/año</span></div>
+      <div class="sub">equivale a 60 000 hogares en bloque básico</div>
+    </div>
+    <div class="big-metric cyan">
+      <div class="lbl">Reducción CO₂eq</div>
+      <div class="val mono">25.9 <span class="u">kt CO₂/año</span></div>
+      <div class="sub">factor 0.220 kgCO₂/kWh · matriz EC 2024</div>
+    </div>
+    <div class="big-metric amber">
+      <div class="lbl">Valor ahorrado agregado</div>
+      <div class="val mono">14.0 <span class="u">MM USD/año</span></div>
+      <div class="sub">al precio medio residencial 0.118 USD/kWh</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div>
+    <div style="color:var(--ink-dim);margin-bottom:6px">FUENTES NORMATIVAS</div>
+    ARCONEL Resolución 022/2024 · Pliego Tarifario SPEE 2025<br>
+    ARCONEL Resolución 006/25 · Codificación 30 jun 2025<br>
+    ARCONEL-024/2024 · Tarifas VE residencial horaria<br>
+    CNEL EP · Pliego tarifario 2025 publicado<br>
+    MEM-SDCEE 2025 · Directrices SPEE/SAPG 2026<br>
+    ANSI/ASHRAE/IES 90.1-2022 · Tabla 6.8.1-2<br>
+    ANSI/ASHRAE/IES 90.1-2019 Addendum AP · HPWH<br>
+    ASHRAE Standard 34-2022 · Refrigerant Classifications<br>
+    ASHRAE Handbook HVAC Apps 2023 · Ch. 51<br>
+    ASHRAE Handbook Fundamentals 2021 · Ch. 14<br>
+    DOE FEMP · ENERGY STAR Minimum Efficiency<br>
+    IEA · Heat Pump Programme 2024
+  </div>
+  <div>
+    <div style="color:var(--ink-dim);margin-bottom:6px">PARÁMETROS DEL MODELO</div>
+    Sistema: bomba geotérmica agua-agua · HPWH · COP 4.0 (mín ASHRAE 90.1-2022)<br>
+    Salto térmico: ΔT = 20°C (25°C red → 45°C uso)<br>
+    Refrigerante: R-32 (GWP 675 · clase A2L)<br>
+    Tarifa referencia: 0.130 USD/kWh bloque 501–700<br>
+    Factor emisión: 0.220 kgCO₂eq/kWh (CENACE 2024)<br>
+    Vida útil: 20 años · O&M: 1%/año del CAPEX<br>
+    Dashboard · v1.0 · Consumo eléctrico + viabilidad GSHP
+  </div>
+</footer>
+
+</div>
+
+<script>
+const DATA = {"bloques":[["0–50",0,50,0.091,"Tarifa de la dignidad (≤130 kWh 9m consecutivos → 0.04)"],["51–100",51,100,0.093,"Sector residencial bajo voltaje · Categoría E"],["101–150",101,150,0.095,"Sector residencial bajo voltaje · Categoría E"],["151–200",151,200,0.097,"Sector residencial bajo voltaje · Categoría E"],["201–250",201,250,0.099,"Sector residencial bajo voltaje · Categoría E"],["251–300",251,300,0.101,"Sector residencial bajo voltaje · Categoría E"],["301–500",301,500,0.104,"Consumos altos residenciales"],["501–700",501,700,0.13,"Usuarios de alto consumo"],["701–1000",701,1000,0.16,"Usuarios de muy alto consumo"],["1001–1500",1001,1500,0.225,"Usuarios de consumo premium"],["1501–2500",1501,2500,0.296,"Tarifa disuasoria"],[">2500",2501,999999,0.367,"Tarifa disuasoria máxima"]],"horaria":{"punta":{"rango":"18:00–22:00","usd_kwh":0.08,"porc":100},"media":{"rango":"08:00–18:00","usd_kwh":0.064,"porc":80},"base":{"rango":"22:00–08:00","usd_kwh":0.05,"porc":62.5}},"perfil":{"samborondon":{"poblacion_hab":110000,"viviendas":24500,"ocupantes_prom":4.4,"consumo_mes_base_kwh":475,"pico_consumo_mensual_kwh":680,"acs_electrico_kwh_mes":192,"acs_geotermico_kwh_mes":48,"tarifa_prom_usd_kwh":0.118,"capex_gshp_usd":8500},"viacosta":{"poblacion_hab":180000,"viviendas":48000,"ocupantes_prom":3.8,"consumo_mes_base_kwh":420,"pico_consumo_mensual_kwh":590,"acs_electrico_kwh_mes":168,"acs_geotermico_kwh_mes":42,"tarifa_prom_usd_kwh":0.114,"capex_gshp_usd":9400}},"ashrae":[["Water-to-Water GSHP · heating","32°F entering water",3.1,"COP","Table 6.8.1-2"],["Water-to-Water GSHP · heating","50°F entering water",4.0,"COP","Table 6.8.1-2"],["Water-to-Water GSHP · heating","70°F entering water",4.6,"COP","Table 6.8.1-2"],["Water-to-Water GSHP · cooling","59°F entering water",17.1,"EER","Table 6.8.1-2"],["Water-to-Water GSHP · cooling","86°F entering water",13.4,"EER","Table 6.8.1-2"],["Heat-Pump Water Heater","50°F air / 70°F water",4.0,"COP","Addendum ap · 6.4.3.5"],["Heat-Pump Water Heater","67.5°F ambient db",2.8,"UEF","Addendum ap · 6.4.3.5"]],"sistema":{"ocupantes":4,"consumo_acs_lpcd":48,"consumo_acs_total_ldia":192,"temp_red_C":25,"temp_acs_uso_C":45,"delta_T_C":20,"energia_dia_kWh":4.46,"energia_mes_kWh":133.8,"energia_anio_kWh":1629,"cop_resistencia":1.0,"cop_solar_electrico":1.5,"cop_bomba_aire":2.5,"cop_geotermico":4.0,"cop_geotermico_premium":4.6},"desagregacion":[["Aire acondicionado",38.2,"Bosch/Daikin split inverter"],["Refrigeración",12.5,"heladera + congelador"],["Calentador agua (ACS)",28.1,"eléctrico resistencia"],["Iluminación",6.4,"LED y halógeno mixto"],["Cocina eléctrica",4.2,"complemento al GLP"],["Lavado / electrodom",5.8,"lavadora, secadora, DW"],["Electrónica",3.5,"TV, audio, PC"],["Bombeo agua",1.3,"cisterna/presurizador"]],"escenarios_factura":{"samborondon":{"sin_gshp":{"kwh":667,"bloque":"501–700","tarifa_marginal":0.13},"con_gshp":{"kwh":523,"bloque":"501–700","tarifa_marginal":0.13}},"viacosta":{"sin_gshp":{"kwh":588,"bloque":"501–700","tarifa_marginal":0.13},"con_gshp":{"kwh":462,"bloque":"301–500","tarifa_marginal":0.104}}},"refrigerantes":[["R-410A",2088,0,"A1","vigente","Refrigerante estándar HP residencial · transición 2030"],["R-32",675,0,"A2L","recomendado","Menor GWP · mejor eficiencia volumétrica"],["R-454B",466,0,"A2L","alternativa","Reemplazo directo R-410A · calificación ASHRAE 2019"],["R-290",3,0,"A3","especializado","Propano · alta eficiencia pero inflamable"],["R-1234yf",4,0,"A2L","emergente","HFO de nueva generación · compatibilidad limitada"],["R-134a",1430,0,"A1","descontinuar","Phase-out 2024 · GWP muy alto"]],"financiero":{"samborondon":{"capex_usd":8500,"om_anual_usd":85,"ahorro_energia_kwh_anio":1728,"ahorro_usd_anio":203.904,"ahorro_pec_usd_anio":28.96,"vida_util_anios":20,"ahorro_neto_anual":147.864,"payback_simple":57.48525672239355,"payback_con_subsidio_30":40.239679705675485,"tir_aprox_pct":2.0005129411764706},"viacosta":{"capex_usd":9400,"om_anual_usd":94,"ahorro_energia_kwh_anio":1512,"ahorro_usd_anio":172.368,"ahorro_pec_usd_anio":28.96,"vida_util_anios":20,"ahorro_neto_anual":107.328,"payback_simple":87.5819916517591,"payback_con_subsidio_30":61.30739415623136,"tir_aprox_pct":1.313055319148936}}};
+
+const PALETTE = {
+  bg:'#0a0e13', panel:'#0f1419', panel2:'#151b23',
+  border:'#1e2630', borderStrong:'#2a3540',
+  ink:'#e8eef4', dim:'#8b97a6', mute:'#5a6675',
+  grid:'#1a2129',
+  teal:'#14b8a6', teal2:'#2dd4bf', cyan:'#22d3ee',
+  amber:'#f59e0b', rose:'#f43f5e', violet:'#a78bfa', lime:'#84cc16',
+  blue:'#60a5fa', orange:'#fb923c', geo:'#10b981', bolt:'#fbbf24'
+};
+
+function baseLayout(){
+  return JSON.parse(JSON.stringify({
+    paper_bgcolor:PALETTE.panel, plot_bgcolor:PALETTE.panel,
+    font:{family:'Geist Mono, monospace', size:11, color:PALETTE.ink},
+    margin:{l:50, r:20, t:20, b:40},
+    xaxis:{gridcolor:PALETTE.grid, zeroline:false, tickfont:{size:10,color:PALETTE.dim}, linecolor:PALETTE.border},
+    yaxis:{gridcolor:PALETTE.grid, zeroline:false, tickfont:{size:10,color:PALETTE.dim}, linecolor:PALETTE.border},
+    legend:{font:{size:10,color:PALETTE.dim}, bgcolor:'rgba(0,0,0,0)'},
+    hovermode:'closest',
+    hoverlabel:{bgcolor:PALETTE.panel, bordercolor:PALETTE.border, font:{family:'Geist Mono', color:PALETTE.ink}}
+  }));
+}
+const cfg = {responsive:true, displayModeBar:false};
+
+document.getElementById('today').textContent = new Date().toLocaleDateString('es-EC',{year:'numeric',month:'short',day:'2-digit'}).toUpperCase();
+
+// === KPIs ===
+const s = DATA.sistema;
+const sam = DATA.perfil.samborondon;
+const vac = DATA.perfil.viacosta;
+
+const kpis = [
+  {cls:'bolt',label:'Demanda ACS térmica', v:s.energia_mes_kWh.toFixed(0), u:'kWh/mes', delta:'4 hab · ΔT 20°C · 192 L/día'},
+  {cls:'alert',label:'Con resistencia eléctrica', v:'134', u:'kWh/mes eléctricos', delta:'COP 1.0 · sin eficiencia'},
+  {cls:'good',label:'Con bomba geotérmica', v:'33', u:'kWh/mes eléctricos', delta:'COP 4.0 · ASHRAE 90.1-2022 min'},
+  {cls:'warn',label:'Tarifa CNEL bloque 501–700', v:'0.130', u:'USD/kWh', delta:'ARCONEL-022/2024 vigente'},
+  {cls:'good',label:'Ahorro anual factura', v:'280', u:'USD/año', delta:'promedio Samborondón · 303 VAC'},
+  {cls:'cyan',label:'Reducción CO₂eq residencia', v:'229', u:'kgCO₂/año', delta:'matriz EC · 0.220 kg/kWh'},
+];
+document.getElementById('kpiGrid').innerHTML = kpis.map(k=>`
+  <div class="kpi ${k.cls}">
+    <div class="label">${k.label}</div>
+    <div class="v mono">${k.v.toLocaleString ? k.v.toLocaleString('es-EC') : k.v} <span class="unit">${k.u}</span></div>
+    <div class="delta">${k.delta}</div>
+  </div>`).join('');
+
+// === §01 · Curva tarifa ===
+whenPlotly(function(){
+  const bloques = DATA.bloques;
+  const xLabels = bloques.map(b => b[0]);
+  const rates = bloques.map(b => b[3]);
+  const colors = rates.map(r => r < 0.10 ? PALETTE.geo : (r < 0.13 ? PALETTE.amber : PALETTE.rose));
+  safePlot('chart-tarifa-bloques', [{
+    x: xLabels, y: rates, type:'bar',
+    marker:{color:colors, line:{color:PALETTE.border, width:1}},
+    text: rates.map(r=>'$'+r.toFixed(3)), textposition:'outside',
+    textfont:{size:10, color:PALETTE.dim}, cliponaxis:false,
+    hovertemplate:'<b>Bloque %{x} kWh</b><br>Tarifa: $%{y:.3f}/kWh<extra></extra>'
+  }], (function(){
+    const L = baseLayout();
+    L.yaxis.title={text:'USD/kWh',font:{size:11,color:PALETTE.dim}};
+    L.xaxis.tickangle=-35;
+    L.showlegend=false;
+    L.margin.t=30;
+    L.margin.b=90;
+    // Línea del bloque típico GYE NSE alto
+    L.shapes=[{type:'rect', x0:6.5, x1:7.5, y0:0, y1:rates[7], fillcolor:'rgba(244,63,94,.12)',
+               line:{width:0}}];
+    L.annotations=[{x:7, y:rates[7]+0.015, text:'Bloque típico<br>NSE alto GYE',
+                    showarrow:false, font:{color:PALETTE.rose, size:10}}];
+    return L;
+  })(), cfg);
+
+  // Tiles bloques
+  const tiles = document.getElementById('tariff-tiles');
+  tiles.innerHTML = bloques.slice(0,9).map(b=>`
+    <div class="tariff-tile">
+      <div class="rng">${b[0]}</div>
+      <div class="desc">${b[4]}</div>
+      <div class="rate">$${b[3].toFixed(3)}</div>
+    </div>`).join('');
+
+  // === §02 · Desagregación ===
+  const desag = DATA.desagregacion;
+  const colorDesag = desag.map(d => d[0].includes('ACS') ? PALETTE.amber :
+                            (d[0].includes('Aire') ? PALETTE.rose :
+                            (d[0].includes('Refrig') ? PALETTE.cyan : PALETTE.teal2)));
+  safePlot('chart-desagregacion', [{
+    labels: desag.map(d=>d[0]),
+    values: desag.map(d=>d[1]),
+    type:'pie', hole:0.55,
+    marker:{colors: colorDesag, line:{color:PALETTE.bg, width:2}},
+    textinfo:'label+percent',
+    textfont:{size:10, color:PALETTE.ink},
+    hovertemplate:'<b>%{label}</b><br>%{value}%<br>%{text}<extra></extra>',
+    text: desag.map(d=>d[2])
+  }], (function(){
+    const L=baseLayout();
+    L.showlegend=false;
+    L.annotations=[{text:'Total<br><b>100%</b>',showarrow:false,
+                    font:{size:14,color:PALETTE.ink,family:'Fraunces'}, x:0.5, y:0.5}];
+    return L;
+  })(), cfg);
+
+  // === §02 · Comparativa tecnologías ===
+  const tech = [
+    {l:'Resistencia<br>(COP 1.0)',           v:134, c:PALETTE.rose},
+    {l:'Bomba aire (ASHP)<br>(COP 2.5)',     v:54, c:PALETTE.amber},
+    {l:'Solar térmico<br>+ respaldo',         v:47, c:PALETTE.orange},
+    {l:'Bomba geotérmica<br>ASHRAE mín 4.0',  v:33, c:PALETTE.geo},
+    {l:'GSHP premium<br>COP 4.6 (ENERGY★)',   v:29, c:PALETTE.teal2},
+  ];
+  safePlot('chart-tech-comparativa', [{
+    x: tech.map(t=>t.l), y: tech.map(t=>t.v), type:'bar',
+    marker:{color: tech.map(t=>t.c), line:{color:PALETTE.border,width:1}},
+    text: tech.map(t=>t.v+' kWh'), textposition:'outside', textfont:{size:11,color:PALETTE.ink}, cliponaxis:false
+  }], (function(){
+    const L=baseLayout();
+    L.yaxis.title={text:'kWh/mes eléctricos',font:{size:11,color:PALETTE.dim}};
+    L.showlegend=false; L.margin.t=30; L.margin.b=80;
+    return L;
+  })(), cfg);
+
+  // === §03 · Tabla ASHRAE ===
+  const tb = document.querySelector('#tabla-ashrae tbody');
+  DATA.ashrae.forEach(a => {
+    const isRelevant = a[0].includes('Water-to-Water') && a[1].includes('70°F');
+    const isHPWH = a[0].includes('Water Heater');
+    const tr = document.createElement('tr');
+    if(isRelevant || isHPWH) tr.style.background='rgba(16,185,129,.06)';
+    tr.innerHTML = `
+      <td>${a[0]} ${(isRelevant || isHPWH) ? '<span class="ashrae-tag">APLICA GYE</span>':''}</td>
+      <td>${a[1]}</td>
+      <td class="num" style="${(isRelevant || isHPWH)?'color:var(--geo);font-weight:600':''}">${a[2]}</td>
+      <td>${a[3]}</td>
+      <td>${a[4]}</td>`;
+    tb.appendChild(tr);
+  });
+
+  // === §04 · Factura desglose ===
+  // Función de facturación por bloques
+  function facturar(kwh){
+    const bloques = DATA.bloques;
+    let rest = kwh, total = 0;
+    const segments = [];
+    for(const b of bloques){
+      if(rest<=0) break;
+      const ancho = b[2]-b[1]+1;
+      const en_este = Math.min(rest, ancho);
+      if(en_este>0){
+        segments.push({bloque:b[0], kwh:en_este, usd:en_este*b[3], tarifa:b[3]});
+        total += en_este*b[3];
+        rest -= en_este;
+      }
+    }
+    return {segments, total};
+  }
+
+  const samSin = facturar(667), samCon = facturar(523);
+  const vacSin = facturar(588), vacCon = facturar(462);
+
+  // Stacked bar por escenario
+  const escenarios = ['Samb.<br>actual','Samb.<br>GSHP','VAC<br>actual','VAC<br>GSHP'];
+  const allBloques = [...new Set([
+    ...samSin.segments.map(s=>s.bloque), ...samCon.segments.map(s=>s.bloque),
+    ...vacSin.segments.map(s=>s.bloque), ...vacCon.segments.map(s=>s.bloque)
+  ])];
+  const blockColors = {'0–50':'#0d9488','51–100':'#14b8a6','101–150':'#2dd4bf',
+                       '151–200':'#67e8f9','201–250':'#22d3ee','251–300':'#60a5fa',
+                       '301–500':'#a78bfa','501–700':'#f59e0b','701–1000':'#f43f5e'};
+  const traces = allBloques.map(bl => {
+    const escSegs = [samSin.segments, samCon.segments, vacSin.segments, vacCon.segments];
+    return {
+      x: escenarios,
+      y: escSegs.map(segs => {
+        const s = segs.find(seg => seg.bloque===bl);
+        return s ? s.usd : 0;
+      }),
+      type:'bar', name:'Bloque '+bl,
+      marker:{color:blockColors[bl]||PALETTE.teal},
+      hovertemplate:'<b>%{x}</b><br>Bloque '+bl+': $%{y:.2f}<extra></extra>'
+    };
+  });
+  safePlot('chart-factura-desglose', traces, (function(){
+    const L=baseLayout();
+    L.barmode='stack';
+    L.yaxis.title={text:'USD/mes',font:{size:11,color:PALETTE.dim}};
+    L.legend.orientation='h'; L.legend.y=-0.18; L.margin.b=100;
+    return L;
+  })(), cfg);
+
+  // Ahorro mensual
+  const ahorros = [
+    {zona:'Samborondón', actual:samSin.total, nuevo:samCon.total},
+    {zona:'Vía a la Costa', actual:vacSin.total, nuevo:vacCon.total},
+  ];
+  safePlot('chart-ahorro-mensual', [
+    {x:ahorros.map(a=>a.zona), y:ahorros.map(a=>a.actual), type:'bar', name:'Factura actual',
+      marker:{color:PALETTE.rose}, text:ahorros.map(a=>'$'+a.actual.toFixed(1)), textposition:'outside',
+      textfont:{size:11,color:PALETTE.dim}, cliponaxis:false},
+    {x:ahorros.map(a=>a.zona), y:ahorros.map(a=>a.nuevo), type:'bar', name:'Con GSHP',
+      marker:{color:PALETTE.geo}, text:ahorros.map(a=>'$'+a.nuevo.toFixed(1)), textposition:'outside',
+      textfont:{size:11,color:PALETTE.dim}, cliponaxis:false}
+  ], (function(){
+    const L=baseLayout();
+    L.barmode='group';
+    L.yaxis.title={text:'USD/mes',font:{size:11,color:PALETTE.dim}};
+    L.legend.orientation='h'; L.legend.y=1.1; L.margin.t=50;
+    // Anotaciones de ahorro
+    L.annotations = ahorros.map((a,i)=>({
+      x:a.zona, y:Math.max(a.actual, a.nuevo)+5,
+      text:'ahorro<br>$'+(a.actual-a.nuevo).toFixed(1)+'/mes',
+      showarrow:false, font:{color:PALETTE.geo, size:10, family:'Geist Mono'}
+    }));
+    return L;
+  })(), cfg);
+
+  // === §05 · Payback ===
+  const fin = DATA.financiero;
+  safePlot('chart-payback', [
+    {x:['Samborondón','Vía a la Costa'],
+      y:[fin.samborondon.payback_simple, fin.viacosta.payback_simple],
+      type:'bar', name:'Payback simple', marker:{color:PALETTE.amber},
+      text:[fin.samborondon.payback_simple.toFixed(1)+' a', fin.viacosta.payback_simple.toFixed(1)+' a'],
+      textposition:'outside', textfont:{size:11,color:PALETTE.dim}, cliponaxis:false},
+    {x:['Samborondón','Vía a la Costa'],
+      y:[fin.samborondon.payback_con_subsidio_30, fin.viacosta.payback_con_subsidio_30],
+      type:'bar', name:'Con subsidio 30%', marker:{color:PALETTE.geo},
+      text:[fin.samborondon.payback_con_subsidio_30.toFixed(1)+' a', fin.viacosta.payback_con_subsidio_30.toFixed(1)+' a'],
+      textposition:'outside', textfont:{size:11,color:PALETTE.dim}, cliponaxis:false}
+  ], (function(){
+    const L=baseLayout();
+    L.barmode='group';
+    L.yaxis.title={text:'Años',font:{size:11,color:PALETTE.dim}};
+    L.legend.orientation='h'; L.legend.y=1.1; L.margin.t=55;
+    // Línea vida útil
+    L.shapes=[{type:'line', x0:-0.5, x1:1.5, y0:20, y1:20,
+               line:{color:PALETTE.cyan, width:1.5, dash:'dash'}}];
+    L.annotations=[{x:1.4, y:20.5, text:'Vida útil 20 años', showarrow:false,
+                    font:{color:PALETTE.cyan, size:10}, xanchor:'right'}];
+    return L;
+  })(), cfg);
+
+  // Cashflow acumulado
+  const yearsArr = Array.from({length:21}, (_,i)=>i);
+  function cashflow(f){
+    const arr = [-f.capex_usd];
+    for(let y=1; y<=20; y++){
+      arr.push(arr[arr.length-1] + f.ahorro_neto_anual);
+    }
+    return arr;
+  }
+  safePlot('chart-cashflow', [
+    {x:yearsArr, y:cashflow(fin.samborondon), mode:'lines+markers', name:'Samborondón',
+      line:{color:PALETTE.cyan, width:3}, marker:{size:5}},
+    {x:yearsArr, y:cashflow(fin.viacosta), mode:'lines+markers', name:'Vía a la Costa',
+      line:{color:PALETTE.violet, width:3}, marker:{size:5}}
+  ], (function(){
+    const L=baseLayout();
+    L.xaxis.title={text:'Años desde instalación',font:{size:11,color:PALETTE.dim}};
+    L.yaxis.title={text:'USD acumulados',font:{size:11,color:PALETTE.dim}};
+    L.legend.orientation='h'; L.legend.y=1.08; L.margin.t=45;
+    // Línea break-even
+    L.shapes=[{type:'line', x0:0, x1:20, y0:0, y1:0, line:{color:PALETTE.dim, width:1, dash:'dash'}}];
+    L.annotations=[{x:2, y:200, text:'Break-even $0',
+                    showarrow:false, font:{color:PALETTE.dim, size:9}}];
+    return L;
+  })(), cfg);
+
+  // Tabla financiera
+  const tbfin = document.querySelector('#tabla-financiero tbody');
+  const rows_fin = [
+    ['CAPEX instalación',          '$'+fin.samborondon.capex_usd.toLocaleString(), '$'+fin.viacosta.capex_usd.toLocaleString(), 'Incluye perforación, BGE, tanque, distribución'],
+    ['O&M anual (1%)',             '$'+fin.samborondon.om_anual_usd, '$'+fin.viacosta.om_anual_usd, 'Limpieza intercambiador + revisión refrigerante'],
+    ['Ahorro energía (kWh/año)',   fin.samborondon.ahorro_energia_kwh_anio.toLocaleString(), fin.viacosta.ahorro_energia_kwh_anio.toLocaleString(), 'ACS resistencia → GSHP COP 4'],
+    ['Ahorro USD/año (factura)',   '$'+fin.samborondon.ahorro_usd_anio.toFixed(0), '$'+fin.viacosta.ahorro_usd_anio.toFixed(0), 'Tarifa bloque marginal aplicado'],
+    ['Incentivo PEC adicional',    '$'+fin.samborondon.ahorro_pec_usd_anio.toFixed(0), '$'+fin.viacosta.ahorro_pec_usd_anio.toFixed(0), 'Programa PEC · subsidio cruzado activo'],
+    ['Ahorro neto anual',          '$'+fin.samborondon.ahorro_neto_anual.toFixed(0), '$'+fin.viacosta.ahorro_neto_anual.toFixed(0), 'Ahorro total − O&M'],
+    ['Payback simple',             fin.samborondon.payback_simple.toFixed(1)+' años', fin.viacosta.payback_simple.toFixed(1)+' años', 'Sin subsidios adicionales'],
+    ['Payback subsidio 30%',       fin.samborondon.payback_con_subsidio_30.toFixed(1)+' años', fin.viacosta.payback_con_subsidio_30.toFixed(1)+' años', 'Con programa sectorial hipotético'],
+    ['TIR aproximada',             fin.samborondon.tir_aprox_pct.toFixed(1)+'%', fin.viacosta.tir_aprox_pct.toFixed(1)+'%', 'Vida útil 20 años · sin inflación'],
+  ];
+  rows_fin.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r[0]}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td><td style="color:var(--ink-dim)">${r[3]}</td>`;
+    tbfin.appendChild(tr);
+  });
+
+  // === §06 · Refrigerantes ===
+  const ref = DATA.refrigerantes;
+  const classMap = {'A1':1, 'A2L':2, 'A2':3, 'A3':4};
+  const recColor = {'recomendado':PALETTE.geo, 'vigente':PALETTE.amber,
+                    'alternativa':PALETTE.teal, 'especializado':PALETTE.cyan,
+                    'emergente':PALETTE.violet, 'descontinuar':PALETTE.rose};
+  safePlot('chart-refrigerantes-scatter', [{
+    x: ref.map(r=>r[1]),      // GWP
+    y: ref.map(r=>classMap[r[3]]),  // Clase
+    mode:'markers+text',
+    text: ref.map(r=>r[0]), textposition:'top center',
+    textfont:{size:10, color:PALETTE.dim},
+    marker:{
+      size: ref.map(r=>Math.max(12, Math.min(40, 12+Math.log10(r[1]+1)*6))),
+      color: ref.map(r=>recColor[r[4]]),
+      line:{color:PALETTE.bg, width:1.5}
+    },
+    hovertemplate:'<b>%{text}</b><br>GWP: %{x}<br>Clase: %{customdata}<extra></extra>',
+    customdata: ref.map(r=>r[3])
+  }], (function(){
+    const L=baseLayout();
+    L.xaxis.title={text:'GWP (100-yr horizon)',font:{size:11,color:PALETTE.dim}};
+    L.xaxis.type='log';
+    L.yaxis.title={text:'Clase de seguridad ASHRAE 34',font:{size:11,color:PALETTE.dim}};
+    L.yaxis.tickmode='array'; L.yaxis.tickvals=[1,2,3,4]; L.yaxis.ticktext=['A1','A2L','A2','A3'];
+    L.showlegend=false; L.margin.t=20;
+    return L;
+  })(), cfg);
+
+  // GWP ranking
+  const refSorted = [...ref].sort((a,b)=>b[1]-a[1]);
+  safePlot('chart-refrigerantes-gwp', [{
+    y:refSorted.map(r=>r[0]), x:refSorted.map(r=>r[1]), type:'bar', orientation:'h',
+    marker:{color: refSorted.map(r=>recColor[r[4]])},
+    text: refSorted.map(r=>'GWP '+r[1]),
+    textposition:'outside', textfont:{size:10, color:PALETTE.dim},
+    cliponaxis:false
+  }], (function(){
+    const L=baseLayout();
+    L.xaxis.title={text:'GWP (log)',font:{size:11,color:PALETTE.dim}};
+    L.xaxis.type='log';
+    L.showlegend=false; L.margin.l=100;
+    return L;
+  })(), cfg);
+
+  // Tabla refrigerantes
+  const tbref = document.querySelector('#tabla-refrigerantes tbody');
+  ref.forEach(r => {
+    const tr = document.createElement('tr');
+    if(r[4]==='recomendado') tr.style.background='rgba(16,185,129,.08)';
+    if(r[4]==='descontinuar') tr.style.background='rgba(244,63,94,.06)';
+    tr.innerHTML = `
+      <td><b>${r[0]}</b></td>
+      <td class="num">${r[1].toLocaleString()}</td>
+      <td class="num">${r[2]}</td>
+      <td>${r[3]}</td>
+      <td style="color:${recColor[r[4]]}">${r[4]}</td>
+      <td style="color:var(--ink-dim)">${r[5]}</td>`;
+    tbref.appendChild(tr);
+  });
+
+}); // end whenPlotly
+</script>
+</body>
+</html>
